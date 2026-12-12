@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF4E6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="おさんぽダッシュ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>むぎとおもちの おさんぽダッシュ</title>
+<style>
+  :root {
+    --ground: #FFF4E6;
+    --ink: #3B2F2A;
+    --sub: #75645B;
+    --line: #E3D3C3;
+    --mugi: #F0A04B;
+    --mugi-text: #A85A14;
+    --mugi-bg: #FFE2C2;
+    --omochi: #E58FA3;
+    --omochi-text: #B23B5C;
+    --omochi-bg: #FFE3EA;
+    --primary: #A4511D;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); letter-spacing: .04em; line-height: 1.3; }
+  h1 .m { color: var(--mugi-text); }
+  h1 .o { color: var(--omochi-text); }
+  h1 small { display: block; font-size: .62em; color: var(--sub); letter-spacing: .1em; }
+
+  #stage {
+    position: relative;
+    border: 3px solid var(--ink);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #CDE8F0;
+    box-shadow: 0 4px 0 var(--ink);
+    touch-action: none;
+    cursor: pointer;
+  }
+  #cv { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #hud {
+    position: absolute; top: 6px; right: 10px;
+    display: flex; gap: 12px; align-items: center;
+    font: 700 clamp(12px, 2.4vw, 17px) ui-monospace, "Consolas", monospace;
+    letter-spacing: .08em;
+    pointer-events: none;
+    transition: color .6s;
+  }
+  #hud .hi { opacity: .65; }
+  #hud .blink { animation: blink .18s steps(1) 4; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .notice {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; text-align: center;
+    font-size: 14px; font-weight: 700; line-height: 1.8;
+    background: rgba(255, 244, 230, .94); color: var(--ink);
+    white-space: pre-line;
+  }
+  #pauseBtn {
+    position: absolute; top: 6px; left: 8px;
+    width: 30px; height: 30px; padding: 0;
+    font: 700 13px ui-monospace, monospace;
+    background: rgba(255,255,255,.75);
+    border: 2px solid var(--ink); border-radius: 5px;
+    color: var(--ink); cursor: pointer;
+  }
+
+  .panel {
+    background: #FFFDF9;
+    border: 3px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 16px;
+  }
+  .lead { margin: 0 0 12px; font-weight: 700; text-align: center; }
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cat-card {
+    font: inherit; color: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 12px 8px;
+    background: #fff;
+    border: 3px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .cat-card canvas { width: 64px; height: 64px; image-rendering: pixelated; margin-bottom: 4px; }
+  .cat-card b { font-size: 18px; }
+  .cat-card small { font-size: 12px; color: var(--sub); }
+  .cat-card .best { font-family: ui-monospace, monospace; }
+  .cat-card[data-cat="mugi"][aria-pressed="true"] { border-color: var(--mugi-text); background: var(--mugi-bg); }
+  .cat-card[data-cat="omochi"][aria-pressed="true"] { border-color: var(--omochi-text); background: var(--omochi-bg); }
+  .cat-card[data-cat="mugi"] b { color: var(--mugi-text); }
+  .cat-card[data-cat="omochi"] b { color: var(--omochi-text); }
+
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .btn {
+    font: inherit; font-weight: 700; font-size: 16px;
+    color: var(--ink); background: #fff;
+    border: 3px solid var(--ink); border-radius: 6px;
+    padding: 10px 20px;
+    box-shadow: 0 3px 0 var(--ink);
+    cursor: pointer;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .hint { margin: 12px 0 0; font-size: 13px; color: var(--sub); text-align: center; line-height: 1.8; }
+  kbd {
+    font: 700 11px ui-monospace, monospace;
+    border: 1.5px solid var(--sub); border-bottom-width: 3px; border-radius: 4px;
+    padding: 0 5px; background: #fff; color: var(--ink);
+  }
+
+  .msg {
+    position: relative;
+    border: 3px solid var(--ink);
+    border-radius: 6px;
+    background: #fff;
+    padding: 18px 14px 12px;
+    margin-top: 10px;
+    line-height: 1.8;
+  }
+  .msg .speaker {
+    position: absolute; top: -14px; left: 10px;
+    font-size: 13px; font-weight: 700;
+    padding: 1px 10px;
+    border: 2px solid var(--ink); border-radius: 4px;
+    background: var(--mugi-bg); color: var(--mugi-text);
+  }
+  .msg .speaker.omochi { background: var(--omochi-bg); color: var(--omochi-text); }
+  .msg p { margin: 0; font-weight: 700; }
+  .result { margin: 12px 0 0; text-align: center; font-size: 15px; }
+  .result b { font: 700 22px ui-monospace, monospace; margin: 0 4px; }
+  .rec { color: var(--omochi-text); font-weight: 700; margin-left: 6px; }
+  #panel-play { min-height: 84px; display: flex; align-items: center; justify-content: center; }
+  #panel-play .hint { margin: 0; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1><small>オフラインで あそべる</small><span class="m">むぎ</span>と<span class="o">おもち</span>の おさんぽダッシュ</h1>
+    <button id="muteBtn" class="btn" type="button" aria-label="おとの オン・オフ">♪ オン</button>
+  </header>
+
+  <div id="stage">
+    <canvas id="cv" width="320" height="150"></canvas>
+    <div id="hud"><span class="hi" id="hiTxt">HI 00000</span><span id="scTxt">00000</span></div>
+    <button id="pauseBtn" type="button" aria-label="ひとやすみ" hidden>II</button>
+    <noscript><div class="notice">このがめんでは プログラム（JavaScript）が うごきません。<br>エクスプローラーで index.html を ダブルクリックして、Chrome などの ブラウザで ひらいてね。</div></noscript>
+    <div class="notice" id="errBox" hidden></div>
+  </div>
+
+  <section class="panel" id="panel-title">
+    <p class="lead">どっちの ねこで はしる？</p>
+    <div class="cats">
+      <button class="cat-card" type="button" data-cat="mugi" aria-pressed="true">
+        <canvas width="16" height="16"></canvas>
+        <b>むぎ</b>
+        <small>どっしり すばやい ジャンプ</small>
+        <small class="best">HI 00000</small>
+      </button>
+      <button class="cat-card" type="button" data-cat="omochi" aria-pressed="false">
+        <canvas width="16" height="16"></canvas>
+        <b>おもち</b>
+        <small>ふんわり ながい ジャンプ</small>
+        <small class="best">HI 00000</small>
+      </button>
+    </div>
+    <div class="row"><button class="btn primary" id="startBtn" type="button">はしりだす！</button></div>
+    <p class="hint">
+      <kbd>スペース</kbd> <kbd>↑</kbd> または タップで ジャンプ（ながおしで たかく とぶ）<br>
+      <kbd>↓</kbd> で はやく おりる ／ <kbd>P</kbd> で ひとやすみ
+    </p>
+  </section>
+
+  <section class="panel" id="panel-play" hidden>
+    <p class="hint">ここを タップしても ジャンプできるよ<br>おさかなを とると +30てん</p>
+  </section>
+
+  <section class="panel" id="panel-over" hidden>
+    <div class="msg">
+      <span class="speaker" id="speaker">おもち</span>
+      <p id="msg1"></p>
+      <p id="msg2"></p>
+    </div>
+    <p class="result">スコア<b id="finalScore">0</b><span class="rec" id="recTxt" hidden>しんきろく！</span></p>
+    <div class="row">
+      <button class="btn primary" id="retryBtn" type="button">もういちど</button>
+      <button class="btn" id="backBtn" type="button">ねこを えらぶ</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  // うごかないときに りゆうを がめんに だす
+  window.addEventListener('error', e => {
+    const box = document.getElementById('errBox');
+    if (!box) return;
+    box.textContent = 'うごかなく なっちゃったにゃ……\nこの もじを おしえてね：\n' + (e.message || e.error || 'ふめいな エラー');
+    box.hidden = false;
+  });
+</script>
+<script>
+(() => {
+  'use strict';
+
+  // ---------- きほん ----------
+  const W = 320, H = 150, GROUND = 128, CAT_X = 28, CAT_GROUND_Y = GROUND - 15;
+  const FONT = '"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif';
+  const BASE_SPEED = 130, MAX_SPEED = 330;
+
+  const CATS = {
+    mugi:   { name: 'むぎ',   jump: 340, grav: 1100 },
+    omochi: { name: 'おもち', jump: 305, grav: 860 },
+  };
+
+  // ---------- いろ（neko-warikan と同じ） ----------
+  const PAL = {
+    K: '#3B2F2A', O: '#F0A04B', D: '#C9762A', L: '#FBD9B0', P: '#E8879A', G: '#3E8A5C',
+    Y: '#F2C94C', C: '#F6B3A0', W: '#FFFFFF', S: '#B9B2B5', R: '#E46C8A', E: '#EDE3DC',
+    b: '#D9A86C', d: '#A8763F', t: '#F1DDB4',            // だんぼーる
+    g: '#8E949C', h: '#D3D8DD', r: '#E0605A',            // そうじき
+    u: '#6DB55B', v: '#3F7F36',                          // きゅうり
+    k: '#2B2D3A', j: '#4A4E63',                          // からす
+    i: '#8DB4D6', m: '#5A80A8',                          // おさかな
+  };
+
+  // ---------- ドット絵 ----------
+  // すわっている すがた（neko-warikan の PixelCat と同じ）
+  const SIT = {
+    mugi: [
+      '..KK........KK..', '.KOOK......KOOK.', '.KOPOK....KOPOK.', '.KOOOKKKKKKOOOK.',
+      '.KODOODDDDOODOK.', '.KOOOOOOOOOOOOK.', '.KOKKOOOOOOKKOK.', '.KOCOOOPPOOOCOK.',
+      '.KOOOOKOOKOOOOK.', '..KOOOOOOOOOOK..', '...KGGGYYGGGK...', '..KOOOLLLLOOOK..',
+      '.KOOOLLLLLLOOOKK', '.KOOOLLLLLLOOKOK', '.KOOOLLLLLLOOKOK', '..KKKKKKKKKKKKK.',
+    ],
+    omochi: [
+      '..KK........KK..', '.KSSK......KSSK.', '.KWPWK....KWPWK.', '.KWWWKKKKKKWWWK.',
+      '.KWWWWWWWWWWWWK.', '.KWKKWWWWWWKKWK.', '.KWKKWWWWWWKKWK.', '.KWCWWWPPWWWCWK.',
+      '.KWWWWKWWKWWWWK.', '..KWWWWWWWWWWK..', '...KRRRYYRRRK...', '..KWWWEEEEWWWK..',
+      'KKWWWEEEEEEWWWK.', 'KSKWWEEEEEEWWWK.', 'KSKWWEEEEEEWWWK.', '.KKKKKKKKKKKKK..',
+    ],
+  };
+
+  // はしる すがた（よこむき）。F=け T=しま B=おなか A=みみ N=しっぽのさき Q=くびわ
+  const RUN_TOP = [
+    '..............K...K...',
+    '.............KAK.KAK..',
+    '............KFFFFFFFK.',
+    '.K.........KFTFTFFFFFK',
+    'KNK........KFFFFFFKFFK',
+    'KNK........KFFFFFFKFFK',
+    'KFK........KFFFFFCFFPK',
+    '.KFK........KFFFFFFFK.',
+    '..KFKKKKKKKKQQYQQKKKK.',
+    '...KFFTFFTFFFFFFFK....',
+    '...KFFFFFFFFFFFBBK....',
+    '...KFFFFFFFFFBBBBK....',
+    '....KFFFFFFFFFFFK.....',
+  ];
+  const LEGS = {
+    a:    ['....KFK.......KFK.....', '...KFK.........KFK....', '...KK...........KK....'],
+    b:    ['.....KFK....KFK.......', '.....KFK....KFK.......', '.....KK.....KK........'],
+    jump: ['...KFK.........KFK....', '..KFK...........KFK...', '......................'],
+  };
+  const CAT_MAP = {
+    mugi:   { F: 'O', T: 'D', B: 'L', A: 'P', N: 'D', Q: 'G' },
+    omochi: { F: 'W', T: 'W', B: 'E', A: 'S', N: 'S', Q: 'R' },
+  };
+
+  function boxRows(w, h) {
+    const rows = [], mid = Math.floor(w / 2) - 1;
+    for (let y = 0; y < h; y++) {
+      let s = '';
+      for (let x = 0; x < w; x++) {
+        if (y === 0 || y === h - 1 || x === 0 || x === w - 1) s += 'K';
+        else if (y === 3) s += 'd';
+        else if (y < 3 && (x === mid || x === mid + 1)) s += 't';
+        else s += 'b';
+      }
+      rows.push(s);
+    }
+    return rows;
+  }
+  const side = (...parts) => parts[0].map((_, y) => parts.map(p => p[y]).join(''));
+  const SMALL = boxRows(12, 10), BIG = boxRows(16, 14);
+
+  const VACUUM = [
+    '..KKKK....', '..KhhK....', '...KgK....', '...KgK....', '...KgK....', '...KgK....', '...KgK....',
+    '..KKKKKK..', '..KrrrrK..', '.KrrrrrrK.', '.KrrhhrrK.', '.KrrhhrrK.', '.KrrrrrrK.', '.KrrrrrrK.',
+    '.KKKKKKKK.', '...KgK....', '..KKgKK...', 'KKggggggKK', 'KggggggggK', 'KKKKKKKKKK',
+  ];
+  const CUCUMBER = [
+    '...KKKKKKKKKK...', '.KKuuvuuuuvuuKK.', 'KuuuuuuvuuuuuuuK',
+    'KvuuuuuuuuuuuuvK', '.KKvvvvvvvvvvKK.', '...KKKKKKKKKK...',
+  ];
+  const CROW_UP = [
+    '........KK......', '.......KjjK.....', '......KjjjK.....', '..KKK.KjjK......',
+    '.KkWkKkkkkKKKK..', 'YYkkkkkkkkkkkkKK', '.KkkkkkkkkkkKK..', '..KKKKKKKKKK....',
+    '................', '................',
+  ];
+  const CROW_DOWN = [
+    '................', '................', '................', '..KKK...........',
+    '.KkWkKKKKKKKKK..', 'YYkkkkkkkkkkkkKK', '.KkkkkjjjkkkKK..', '..KKKKjjjKKK....',
+    '......KjjK......', '.......KK.......',
+  ];
+  const FISH = ['..KKKKK.KK', '.KiKiiiKiK', 'KiiiimiiiK', '.KmmmmmKmK', '..KKKKK.KK'];
+  const CLOUD = ['.....WWWW.........', '...WWWWWWWW..WW...', '.WWWWWWWWWWWWWWWW.', 'WWWWWWWWWWWWWWWWWW'];
+
+  function makeSprite(rows, map) {
+    const h = rows.length, w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    for (let y = 0; y < h; y++) {
+      for (let i = 0; i < w; i++) {
+        let ch = rows[y][i];
+        if (ch === '.') continue;
+        if (map && map[ch]) ch = map[ch];
+        x.fillStyle = PAL[ch];
+        x.fillRect(i, y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  const SPR = {};
+  for (const k of Object.keys(CATS)) {
+    const map = CAT_MAP[k];
+    const hurtTop = RUN_TOP.slice();
+    hurtTop[4] = 'KNK........KFFFFFKFKFK';
+    SPR[k] = {
+      run: [makeSprite(RUN_TOP.concat(LEGS.a), map), makeSprite(RUN_TOP.concat(LEGS.b), map)],
+      jump: makeSprite(RUN_TOP.concat(LEGS.jump), map),
+      hurt: makeSprite(hurtTop.concat(LEGS.a), map),
+      sit: makeSprite(SIT[k]),
+    };
+  }
+
+  // しょうがいぶつ。cat はぶつかったときの メッセージの しゅるい
+  const OBS = {
+    box:      { cat: 'box',      rows: [SMALL] },
+    boxL:     { cat: 'box',      rows: [BIG] },
+    boxes:    { cat: 'box',      rows: [side(SMALL, SMALL)] },
+    boxes3:   { cat: 'box',      rows: [side(SMALL, SMALL, SMALL)] },
+    stack:    { cat: 'box',      rows: [SMALL.map(r => '..' + r + '..').concat(BIG)] },
+    vacuum:   { cat: 'vacuum',   rows: [VACUUM] },
+    cucumber: { cat: 'cucumber', rows: [CUCUMBER] },
+    crowLow:  { cat: 'crow',     rows: [CROW_UP, CROW_DOWN] },
+    crowMid:  { cat: 'crow',     rows: [CROW_UP, CROW_DOWN] },
+  };
+  for (const o of Object.values(OBS)) {
+    o.spr = o.rows.map(r => makeSprite(r));
+    o.w = o.rows[0][0].length;
+    o.h = o.rows[0].length;
+  }
+  const FISH_SPR = makeSprite(FISH);
+
+  // ---------- そら・じめんの いろ ----------
+  const PHASES = [
+    { sky: '#CDE8F0', far: '#A9CFDB', cloud: '#FFFFFF', grass: '#8CC08A', grassDark: '#6FA56E', soil: '#EED3A6', pebble: '#D6B381', night: 0 },
+    { sky: '#F8CDA6', far: '#E2A78A', cloud: '#FFEBD9', grass: '#8DB574', grassDark: '#6E9A5A', soil: '#E3BE91', pebble: '#C99E6C', night: 0.35 },
+    { sky: '#56679A', far: '#3E4C7A', cloud: '#7381AD', grass: '#4F7C5C', grassDark: '#3C6448', soil: '#7E6A55', pebble: '#695644', night: 1 },
+  ];
+  const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+  const PH = PHASES.map(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : v])));
+  const col = JSON.parse(JSON.stringify(PH[0]));
+  const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  // ---------- ほぞん ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('osanpo-dash:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('osanpo-dash:' + k, JSON.stringify(v)); } catch (e) { /* ほぞんできなくても あそべる */ } },
+  };
+  const hi = Object.assign({ mugi: 0, omochi: 0 }, store.get('hi', {}));
+  let sel = store.get('cat', 'mugi') === 'omochi' ? 'omochi' : 'mugi';
+  let muted = !!store.get('muted', false);
+
+  // ---------- おと ----------
+  let ac = null;
+  function tone(f1, f2, dur, type = 'square', vol = 0.05, delay = 0) {
+    if (muted) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + delay;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) { /* おとが でなくても あそべる */ }
+  }
+  const sfx = {
+    jump: () => tone(520, 820, 0.09, 'square', 0.04),
+    fish: () => { tone(988, 0, 0.07, 'square', 0.035); tone(1319, 0, 0.12, 'square', 0.035, 0.07); },
+    hit:  () => tone(320, 70, 0.32, 'sawtooth', 0.06),
+    mile: () => { tone(660, 0, 0.07, 'triangle', 0.07); tone(880, 0, 0.12, 'triangle', 0.07, 0.08); },
+  };
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), cv = $('cv');
+  let ctx = cv.getContext('2d');
+  const hiTxt = $('hiTxt'), scTxt = $('scTxt'), hud = $('hud'), pauseBtn = $('pauseBtn');
+  const panels = { title: $('panel-title'), play: $('panel-play'), over: $('panel-over') };
+  const cards = [...document.querySelectorAll('.cat-card')];
+  const pad = n => String(Math.floor(n)).padStart(5, '0');
+
+  for (const c of cards) {
+    const k = c.dataset.cat;
+    const x = c.querySelector('canvas').getContext('2d');
+    x.drawImage(SPR[k].sit, 0, 0);
+    c.addEventListener('click', () => {
+      if (state !== 'title') return;
+      if (sel === k) start(); else select(k);
+    });
+  }
+  function select(k) {
+    sel = k;
+    store.set('cat', k);
+    for (const c of cards) c.setAttribute('aria-pressed', String(c.dataset.cat === k));
+    refreshHud();
+  }
+  function refreshHud() {
+    hiTxt.textContent = 'HI ' + pad(hi[sel] || 0);
+    scTxt.textContent = pad(score);
+    for (const c of cards) c.querySelector('.best').textContent = 'HI ' + pad(hi[c.dataset.cat] || 0);
+  }
+  function showPanel(name) {
+    for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
+    pauseBtn.hidden = !(name === 'play');
+  }
+  function setMuteLabel() { $('muteBtn').textContent = muted ? '♪ オフ' : '♪ オン'; }
+  $('muteBtn').addEventListener('click', () => { muted = !muted; store.set('muted', muted); setMuteLabel(); });
+  $('startBtn').addEventListener('click', () => start());
+  $('retryBtn').addEventListener('click', () => { if (performance.now() >= retryAt) start(); });
+  $('backBtn').addEventListener('click', () => toTitle());
+  pauseBtn.addEventListener('click', () => togglePause());
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const s = Math.max(1, Math.round(stage.clientWidth * dpr / W));
+    cv.width = W * s;
+    cv.height = H * s;
+    ctx = cv.getContext('2d');
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  // ---------- ゲームの じょうたい ----------
+  let state = 'title';           // title | play | pause | over
+  let score = 0, speed = BASE_SPEED, untilNext = 0, lastMile = 0, retryAt = 0, flash = 0;
+  let held = false, down = false, jumpBuf = 0, scroll = 0, farScroll = 0, time = 0;
+  const cat = { x: CAT_X, y: CAT_GROUND_Y, vy: 0, onGround: true, anim: 0, hurt: false };
+  const obstacles = [], fish = [], popups = [], parts = [];
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 90 + rnd(0, 40), y: rnd(10, 50) }));
+  const stars = Array.from({ length: 28 }, () => ({ x: rnd(0, W), y: rnd(4, 80), p: rnd(0, 6) }));
+  const houses = [];
+  for (let x = 0; x < 640;) {
+    const w = Math.round(rnd(18, 34)), h = Math.round(rnd(12, 30));
+    const wins = [];
+    for (let wy = 5; wy < h - 3; wy += 7) for (let wx = 4; wx < w - 4; wx += 7) if (Math.random() < 0.7) wins.push([wx, wy]);
+    houses.push({ x, w, h, roof: Math.random() < 0.65, wins });
+    x += w + Math.round(rnd(3, 16));
+  }
+  const pebbles = Array.from({ length: 40 }, () => ({ x: rnd(0, 640), y: Math.round(rnd(GROUND + 6, H - 3)), w: Math.random() < 0.3 ? 2 : 1 }));
+  const tufts = Array.from({ length: 34 }, () => Math.round(rnd(0, 640)));
+
+  // ---------- そうさ ----------
+  function onPress() {
+    if (state === 'play') jumpPress();
+    else if (state === 'title') start();
+    else if (state === 'over') { if (performance.now() >= retryAt) start(); }
+    else if (state === 'pause') togglePause();
+  }
+  function jumpPress() {
+    held = true;
+    if (cat.onGround) doJump(); else jumpBuf = 0.12;
+  }
+  function doJump() {
+    cat.vy = -CATS[sel].jump;
+    cat.onGround = false;
+    jumpBuf = 0;
+    sfx.jump();
+    dust(3, -1);
+  }
+  function jumpRelease() {
+    held = false;
+    const cut = CATS[sel].jump * 0.45;
+    if (state === 'play' && cat.vy < -cut) cat.vy = -cut;
+  }
+
+  window.addEventListener('keydown', e => {
+    const k = e.code;
+    if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
+      e.preventDefault();
+      if (!e.repeat) onPress();
+    } else if (k === 'ArrowDown' || k === 'KeyS') {
+      e.preventDefault();
+      down = true;
+    } else if (k === 'Enter') {
+      if (e.target.closest && e.target.closest('button')) return;
+      if (state !== 'play') onPress();
+    } else if (state === 'title' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      e.preventDefault();
+      select(k === 'ArrowLeft' ? 'mugi' : 'omochi');
+    } else if (k === 'KeyP' || k === 'Escape') {
+      togglePause();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); jumpRelease(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') down = false;
+  });
+  document.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    if (state === 'play') { e.preventDefault(); jumpPress(); }
+    else if (stage.contains(e.target)) { e.preventDefault(); onPress(); }
+  }, { passive: false });
+  window.addEventListener('pointerup', jumpRelease);
+  window.addEventListener('pointercancel', jumpRelease);
+  window.addEventListener('blur', () => { held = false; down = false; if (state === 'play') togglePause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+
+  function blurActive() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+
+  // ---------- すすめかた ----------
+  function start() {
+    if (state === 'play' || state === 'pause') return;
+    blurActive();
+    state = 'play';
+    score = 0; lastMile = 0; speed = BASE_SPEED; untilNext = 220; flash = 0;
+    obstacles.length = fish.length = popups.length = parts.length = 0;
+    Object.assign(cat, { y: CAT_GROUND_Y, vy: 0, onGround: true, hurt: false });
+    held = false; down = false; jumpBuf = 0;
+    showPanel('play');
+    refreshHud();
+  }
+  function toTitle() {
+    blurActive();
+    state = 'title';
+    score = 0;
+    obstacles.length = fish.length = popups.length = 0;
+    Object.assign(cat, { y: CAT_GROUND_Y, vy: 0, onGround: true, hurt: false });
+    showPanel('title');
+    refreshHud();
+  }
+  function togglePause() {
+    if (state === 'play') { state = 'pause'; held = false; pauseBtn.textContent = '▶'; }
+    else if (state === 'pause') { state = 'play'; pauseBtn.textContent = 'II'; blurActive(); }
+  }
+
+  const LINES = {
+    box:      me => `${me}、だんぼーるに つまずいたにゃ。はいりたい きもちは わかるにゃ`,
+    boxBig:   me => `${me}、おおきな はこだったにゃ。ながおしで たかく とぶにゃ`,
+    cucumber: me => `きゅうりは ずるいにゃ……！ ${me}も びっくりだにゃ`,
+    vacuum:   ()  => 'そうじきは こわいにゃ！ にげるが かちだにゃ',
+    crowLow:  ()  => 'ひくく とぶ からすは ジャンプで よけるにゃ',
+    crowMid:  ()  => 'あたまの うえの からすは とばずに くぐるにゃ',
+  };
+  function gameOver(o) {
+    state = 'over';
+    cat.hurt = true;
+    flash = 1;
+    sfx.hit();
+    popups.push({ x: cat.x + 16, y: cat.y - 4, text: '！', t: 0, life: 0.8 });
+
+    const fs = Math.floor(score);
+    const rec = fs > (hi[sel] || 0);
+    if (rec) { hi[sel] = fs; store.set('hi', hi); }
+
+    const other = sel === 'mugi' ? 'omochi' : 'mugi';
+    const me = CATS[sel].name;
+    const sp = $('speaker');
+    sp.textContent = CATS[other].name;
+    sp.className = 'speaker ' + other;
+    let key = OBS[o.kind].cat;
+    if (key === 'box' && o.h >= 14) key = 'boxBig';
+    if (key === 'crow') key = o.kind;
+    $('msg1').textContent = LINES[key](me);
+    $('msg2').textContent =
+      rec && fs >= 50 ? 'しんきろく だにゃ！ おやつで おいわいするにゃ' :
+      fs < 100 ? 'つぎは もっと とおくまで はしれるにゃ' :
+      fs < 300 ? 'なかなかの はしりっぷりだにゃ' :
+      fs < 700 ? 'すごいにゃ！ よるまで あと すこしだにゃ' :
+      'でんせつの ねこだにゃ……！';
+    $('finalScore').textContent = fs;
+    $('recTxt').hidden = !(rec && fs > 0);
+    retryAt = performance.now() + 500;
+    showPanel('over');
+    refreshHud();
+  }
+
+  function weighted(pool) {
+    let sum = 0;
+    for (const [, w] of pool) sum += w;
+    let r = Math.random() * sum;
+    for (const [k, w] of pool) { if ((r -= w) < 0) return k; }
+    return pool[0][0];
+  }
+  function spawn() {
+    const s = score;
+    const pool = [['box', 4], ['cucumber', 2]];
+    if (s > 100) pool.push(['boxes', 2], ['boxL', 2]);
+    if (s > 220) pool.push(['vacuum', 2], ['stack', 1]);
+    if (s > 320) pool.push(['crowLow', 2], ['crowMid', 2]);
+    if (s > 800) pool.push(['boxes3', 1]);
+    const kind = weighted(pool), d = OBS[kind];
+    const o = { kind, x: W + 4, y: GROUND - d.h + 1, w: d.w, h: d.h, t: 0, fly: d.cat === 'crow' };
+    if (kind === 'crowLow') o.y = GROUND - d.h - 2;
+    if (kind === 'crowMid') o.y = GROUND - 21 - d.h;
+    obstacles.push(o);
+
+    const minGap = speed * 0.78 + 45;
+    const gap = minGap + Math.random() * minGap * 0.7 + (o.fly ? 24 : 0);
+    untilNext = o.w + gap;
+    if (!o.fly && s > 40 && Math.random() < 0.28) fish.push({ x: o.x + o.w / 2 - 5, y: GROUND - 66 });
+    else if (Math.random() < 0.18) fish.push({ x: o.x + o.w + gap * 0.5, y: GROUND - 13 });
+  }
+
+  function dust(n, dir) {
+    for (let i = 0; i < n; i++) {
+      parts.push({ x: cat.x + 5 + rnd(-2, 4), y: GROUND - 1, vx: rnd(-40, -10), vy: rnd(-30, -5) * (dir < 0 ? 1 : 0.6), t: 0, life: rnd(0.25, 0.45) });
+    }
+  }
+
+  const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  function catBoxes() {
+    return [
+      { x: cat.x + 12, y: cat.y + 2, w: 9, h: 6 },
+      { x: cat.x + 4, y: cat.y + 9, w: 13, h: 6 },
+    ];
+  }
+  function obstacleBox(o) {
+    return o.fly ? { x: o.x + 2, y: o.y + 4, w: o.w - 4, h: o.h - 6 } : { x: o.x + 1, y: o.y + 1, w: o.w - 2, h: o.h - 1 };
+  }
+
+  function update(dt) {
+    time += dt;
+    if (state === 'pause') return;
+
+    // そらの いろ
+    const target = PH[state === 'play' || state === 'over' ? Math.floor(score / 500) % 3 : 0];
+    const k = Math.min(1, dt * 1.2);
+    for (const key of Object.keys(col)) {
+      col[key] = typeof col[key] === 'number' ? col[key] + (target[key] - col[key]) * k : mix(col[key], target[key], k);
+    }
+    hud.style.color = col.night > 0.55 ? '#FFF4E6' : '#3B2F2A';
+
+    flash = Math.max(0, flash - dt * 3);
+    for (const p of popups) { p.t += dt; p.y -= 14 * dt; }
+    for (let i = popups.length - 1; i >= 0; i--) if (popups[i].t > popups[i].life) popups.splice(i, 1);
+    for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; }
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].life) parts.splice(i, 1);
+
+    if (state === 'over') return;
+
+    const v = state === 'play' ? speed : 45;
+    scroll += v * dt;
+    farScroll += v * 0.22 * dt;
+    for (const c of clouds) {
+      c.x -= (v * 0.08 + 3) * dt;
+      if (c.x < -20) { c.x = W + rnd(0, 60); c.y = rnd(10, 50); }
+    }
+    cat.anim += dt * v / 11;
+
+    if (state !== 'play') return;
+
+    speed = Math.min(MAX_SPEED, BASE_SPEED + score * 0.1);
+    score += speed * dt * 0.08;
+    const mile = Math.floor(score / 100);
+    if (mile > lastMile) {
+      lastMile = mile;
+      sfx.mile();
+      scTxt.classList.remove('blink');
+      void scTxt.offsetWidth;
+      scTxt.classList.add('blink');
+      popups.push({ x: cat.x + 14, y: cat.y - 4, text: ['にゃ！', 'にゃっ', 'るんっ'][mile % 3], t: 0, life: 0.9 });
+    }
+
+    // ねこ
+    const C = CATS[sel];
+    if (jumpBuf > 0) jumpBuf -= dt;
+    if (!cat.onGround) {
+      cat.vy += C.grav * (down ? 2.6 : 1) * dt;
+      cat.y += cat.vy * dt;
+      if (cat.y >= CAT_GROUND_Y) {
+        cat.y = CAT_GROUND_Y;
+        cat.vy = 0;
+        cat.onGround = true;
+        dust(4, 1);
+        if (jumpBuf > 0) doJump();
+      }
+    }
+
+    // しょうがいぶつ
+    untilNext -= speed * dt;
+    if (untilNext <= 0) spawn();
+    for (const o of obstacles) { o.x -= (speed + (o.fly ? 25 : 0)) * dt; o.t += dt; }
+    while (obstacles.length && obstacles[0].x < -40) obstacles.shift();
+    for (const f of fish) f.x -= speed * dt;
+    for (let i = fish.length - 1; i >= 0; i--) if (fish[i].x < -20) fish.splice(i, 1);
+
+    const boxes = catBoxes();
+    for (let i = fish.length - 1; i >= 0; i--) {
+      const f = fish[i], fb = { x: f.x - 2, y: f.y - 2, w: 14, h: 9 };
+      if (boxes.some(b => overlap(b, fb))) {
+        fish.splice(i, 1);
+        score += 30;
+        sfx.fish();
+        popups.push({ x: f.x + 5, y: f.y - 2, text: '+30', t: 0, life: 0.7 });
+      }
+    }
+    for (const o of obstacles) {
+      const ob = obstacleBox(o);
+      if (boxes.some(b => overlap(b, ob))) { gameOver(o); break; }
+    }
+
+    const s = pad(score);
+    if (scTxt.textContent !== s) scTxt.textContent = s;
+  }
+
+  // ---------- えがく ----------
+  const mod = (a, m) => ((a % m) + m) % m;
+  function draw() {
+    const c = ctx;
+    c.fillStyle = rgb(col.sky);
+    c.fillRect(0, 0, W, H);
+
+    if (col.night > 0.05) {
+      c.fillStyle = '#FFF4D6';
+      for (const s of stars) {
+        c.globalAlpha = col.night * (0.55 + 0.45 * Math.sin(time * 2 + s.p));
+        c.fillRect(s.x | 0, s.y | 0, 1, 1);
+      }
+      c.globalAlpha = col.night;
+      c.fillStyle = '#FFF1C4';
+      c.fillRect(268, 14, 8, 8);
+      c.fillRect(267, 15, 10, 6);
+      c.fillStyle = rgb(col.sky);
+      c.fillRect(271, 13, 7, 7);
+      c.globalAlpha = 1;
+    }
+
+    c.fillStyle = rgb(col.cloud);
+    for (const cl of clouds) {
+      const cx = Math.round(cl.x), cy = Math.round(cl.y);
+      for (let y = 0; y < CLOUD.length; y++) {
+        const row = CLOUD[y];
+        let run = -1;
+        for (let x = 0; x <= row.length; x++) {
+          if (row[x] === 'W') { if (run < 0) run = x; }
+          else if (run >= 0) { c.fillRect(cx + run, cy + y, x - run, 1); run = -1; }
+        }
+      }
+    }
+
+    // とおくの いえ
+    const fo = mod(farScroll, 640);
+    const winCol = mix(mix(col.far, [0, 0, 0], 0.12), [242, 201, 76], Math.min(1, col.night * 1.1));
+    for (let rep = 0; rep < 2; rep++) {
+      for (const hs of houses) {
+        const x = Math.round(hs.x - fo + rep * 640);
+        if (x > W || x + hs.w < -4) continue;
+        const top = GROUND - hs.h;
+        c.fillStyle = rgb(col.far);
+        c.fillRect(x, top, hs.w, hs.h);
+        if (hs.roof) {
+          for (let r = 1; r < 8; r++) {
+            const ins = r * 2 - 2;
+            if (hs.w - ins * 2 < 4) break;
+            c.fillRect(x + ins, top - r, hs.w - ins * 2, 1);
+          }
+        }
+        c.fillStyle = rgb(winCol);
+        for (const [wx, wy] of hs.wins) c.fillRect(x + wx, top + wy, 3, 3);
+      }
+    }
+
+    // じめん
+    c.fillStyle = rgb(col.soil);
+    c.fillRect(0, GROUND, W, H - GROUND);
+    c.fillStyle = rgb(col.grass);
+    c.fillRect(0, GROUND, W, 3);
+    c.fillStyle = rgb(col.grassDark);
+    c.fillRect(0, GROUND + 3, W, 1);
+    const go = mod(scroll, 640);
+    for (const t of tufts) {
+      const x = Math.round(mod(t - go, 640));
+      if (x < W) { c.fillRect(x, GROUND - 1, 1, 1); c.fillRect(x + 2, GROUND - 1, 1, 1); }
+    }
+    c.fillStyle = rgb(col.pebble);
+    for (const p of pebbles) {
+      const x = Math.round(mod(p.x - go, 640));
+      if (x < W) c.fillRect(x, p.y, p.w, 1);
+    }
+
+    for (const f of fish) c.drawImage(FISH_SPR, Math.round(f.x), Math.round(f.y + Math.sin(time * 6 + f.x * 0.05)));
+    for (const o of obstacles) {
+      const spr = OBS[o.kind].spr;
+      c.drawImage(spr[Math.floor(o.t / 0.16) % spr.length], Math.round(o.x), Math.round(o.y));
+    }
+
+    // みおくりの ねこ（タイトルだけ）
+    if (state === 'title') {
+      const other = sel === 'mugi' ? 'omochi' : 'mugi';
+      c.drawImage(SPR[other].sit, W - 64, GROUND - 15);
+    }
+
+    const s = SPR[sel];
+    const img = cat.hurt ? s.hurt : !cat.onGround ? s.jump : s.run[Math.floor(cat.anim) % 2];
+    c.drawImage(img, Math.round(cat.x), Math.round(cat.y));
+
+    c.fillStyle = rgb(mix(col.soil, [255, 255, 255], 0.35));
+    for (const p of parts) {
+      c.globalAlpha = 1 - p.t / p.life;
+      c.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+    }
+    c.globalAlpha = 1;
+
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `bold 9px ${FONT}`;
+    c.lineWidth = 2.5;
+    c.lineJoin = 'round';
+    for (const p of popups) {
+      c.globalAlpha = Math.min(1, 2 * (1 - p.t / p.life));
+      c.strokeStyle = '#FFF4E6';
+      c.strokeText(p.text, p.x, p.y);
+      c.fillStyle = '#3B2F2A';
+      c.fillText(p.text, p.x, p.y);
+    }
+    c.globalAlpha = 1;
+
+    if (flash > 0) {
+      c.fillStyle = `rgba(255,255,255,${flash * 0.5})`;
+      c.fillRect(0, 0, W, H);
+    }
+
+    if (state === 'pause' || state === 'title' || state === 'over') {
+      const msg = state === 'pause' ? ['ひとやすみ ちゅう', 'タップ・スペースで つづける']
+        : state === 'title' ? ['タップ・スペースで スタート', '']
+        : ['ころんじゃった', 'タップ・スペースで もういちど'];
+      if (state === 'pause') {
+        c.fillStyle = 'rgba(59,47,42,0.45)';
+        c.fillRect(0, 0, W, H);
+      }
+      const y = state === 'over' ? 52 : 62;
+      c.font = `bold 12px ${FONT}`;
+      c.lineWidth = 3;
+      c.strokeStyle = '#FFF4E6';
+      c.fillStyle = '#3B2F2A';
+      if (state !== 'title' || Math.floor(time * 2) % 2 === 0) {
+        c.strokeText(msg[0], W / 2, y);
+        c.fillText(msg[0], W / 2, y);
+      }
+      if (msg[1]) {
+        c.font = `bold 8px ${FONT}`;
+        c.strokeText(msg[1], W / 2, y + 15);
+        c.fillText(msg[1], W / 2, y + 15);
+      }
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    // rAF の じこくは さいしょに とった じこくより まえに なる ことが あるので マイナスに しない
+    const dt = Math.max(0, Math.min(1 / 30, (now - last) / 1000));
+    last = now;
+    update(dt);
+    draw();
+  }
+
+  // ホームがめんに ついかしたときの オフライン ようい（https か localhost のときだけ うごく）
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* なくても あそべる */ });
+  }
+
+  select(sel);
+  setMuteLabel();
+  showPanel('title');
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
