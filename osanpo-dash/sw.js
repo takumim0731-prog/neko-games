@@ -1,6 +1,6 @@
 // オフラインでも あそべるように ファイルを スマホに ほぞんしておく。
 // ゲームを なおしたら VERSION の すうじを ひとつ ふやすと、スマホにも あたらしい ほうが とどく。
-const VERSION = 'osanpo-dash-v1';
+const VERSION = 'osanpo-dash-v2';
 const FILES = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('osanpo-dash-') && k !== VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
