@@ -1,6 +1,6 @@
 // オフラインでも あそべるように ファイルを スマホに ほぞんしておく。
 // ゲームを なおしたら VERSION の すうじを ひとつ ふやすと、スマホにも あたらしい ほうが とどく。
-const VERSION = 'tsumitsumi-tower-v1';
+const VERSION = 'tsumitsumi-tower-v2';
 const FILES = [
   './',
   './index.html',

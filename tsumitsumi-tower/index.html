@@ -249,6 +249,7 @@
 
   const CATS = {
     mugi: fromRows(SIT.mugi),
+    mugiHead: fromRows(SIT.mugi.slice(0, 10)),
     omochi: fromRows(SIT.omochi),
     omochiHappy: fromRows(OMOCHI_HAPPY),
     omochiSurprise: fromRows(OMOCHI_SURPRISE),
@@ -385,7 +386,7 @@
   let engine, items = [], current = null, nextKind = 'cushion', holding = null;
   let count = 0, height = 0, maxHeight = 0, retryAt = 0, time = 0, acc = 0;
   let crane = { phase: 0, x: 0 }, camOff = BASE_OFF, overT = 0, milestone = 0;
-  let omochi, mugi, popups = [], bumpedAt = -99, lastFallen = null;
+  let omochi, mugi, popups = [], bumpedAt = -99, lastFallen = null, shakeT = 0;
   const clouds = Array.from({ length: 12 }, (_, i) => ({ x: Math.random() * 240 - 120, y: -300 - i * 50 - Math.random() * 40 }));
   const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * 180 - 90, y: -650 - Math.random() * 1500, p: Math.random() * 6 }));
 
@@ -527,7 +528,8 @@
       Sleeping.set(it.body, false);
       Body.setVelocity(it.body, { x: it.body.velocity.x + dir * power, y: it.body.velocity.y - 0.3 });
     }
-    popups.push({ x: -60, y: -14, text: 'どすん！', t: 0, life: 1 });
+    popups.push({ x: -60, y: -14, text: 'どすん！', t: 0, life: 1, mugi: true });
+    shakeT = 0.4;
   }
 
   // ---------- そうさ ----------
@@ -554,6 +556,7 @@
   function update(dt) {
     time += dt;
     for (const p of popups) p.t += dt;
+    shakeT = Math.max(0, shakeT - dt);
     popups = popups.filter(p => p.t < p.life);
     if (state === 'title') return;
 
@@ -664,6 +667,9 @@
     const sy = y => Math.round(y + camOff);      // せかい → がめん
     const sx = x => Math.round(x + W / 2);
     const viewTop = -camOff;                      // がめんの いちばん うえの せかい y
+    const mugiVisible = sy(FLOOR_Y) <= H - 2;     // むぎが がめんに うつっているか
+    c.save();
+    if (shakeT > 0) c.translate(Math.round((Math.random() - 0.5) * 6 * shakeT / 0.4), Math.round((Math.random() - 0.5) * 4 * shakeT / 0.4));
 
     // そら（たかく なるほど よるに なる）
     const alt = Math.max(0, -(viewTop + H / 2) + CEILING_Y);
@@ -738,7 +744,7 @@
 
     // むぎ
     c.drawImage(CATS.mugi, sx(mugi.x) - 8, sy(FLOOR_Y) - 16);
-    if (mugi.mode === 'warn' && Math.floor(mugi.t * 6) % 2 === 0) bubble(sx(mugi.x), sy(FLOOR_Y) - 22, 'たいあたり するにゃ！');
+    if (mugi.mode === 'warn' && mugiVisible) bubble(sx(mugi.x), sy(FLOOR_Y) - 22, 'たいあたり するにゃ！');
 
     // つみあげた もの
     for (const it of items) {
@@ -774,8 +780,15 @@
     for (const p of popups) {
       const a = Math.min(1, 3 * (1 - p.t / p.life));
       c.globalAlpha = a;
-      text(p.text, sx(p.x), sy(p.y) - p.t * 10, p.big ? 14 : 10);
+      if (p.mugi && !mugiVisible) text(p.text, W / 2, H - 48 - p.t * 10, 16);
+      else text(p.text, sx(p.x), sy(p.y) - p.t * 10, p.big ? 14 : 10);
       c.globalAlpha = 1;
+    }
+    c.restore();
+
+    // むぎが がめんの そとに いるときは、したに セリフわくを だす
+    if (!mugiVisible && (mugi.mode === 'warn' || mugi.mode === 'dash')) {
+      banner('たいあたり するにゃ！', mugi.mode === 'warn' ? Math.min(1, mugi.t * 5) : 1);
     }
     if (state === 'title') {
       text('タップで スタート', W / 2, 120 + (Math.floor(time * 2) % 2), 13);
@@ -792,6 +805,21 @@
     c.strokeText(s, x, y);
     c.fillStyle = K;
     c.fillText(s, x, y);
+  }
+  function banner(s, k) {
+    const c = ctx;
+    const h = 28, y = H - 6 - h + Math.round((1 - k) * 12);
+    c.fillStyle = K; c.fillRect(6, y, W - 12, h);
+    c.fillStyle = '#FFE2C2'; c.fillRect(8, y + 2, W - 16, h - 4);
+    c.drawImage(CATS.mugiHead, 12, y + 9);
+    c.font = `bold 10px ${FONT}`;
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = '#A85A14';
+    c.fillText('むぎ', 33, y + 8);
+    c.fillStyle = K;
+    c.fillText(s, 33, y + 19);
+    // したを さす やじるし
+    if (Math.floor(time * 4) % 2 === 0) { c.fillStyle = '#A85A14'; c.fillRect(W - 22, y + 12, 7, 2); c.fillRect(W - 21, y + 14, 5, 2); c.fillRect(W - 20, y + 16, 3, 2); c.fillRect(W - 19, y + 18, 1, 1); }
   }
   function bubble(x, y, s) {
     const c = ctx;
@@ -828,7 +856,7 @@
   requestAnimationFrame(frame);
 
   // テストよう（ふだんは つかわない）
-  window.__tsumi = { get state() { return state; }, get count() { return count; }, get height() { return height; }, drop, update, draw, start, get items() { return items; }, get holding() { return holding; }, crane: () => crane };
+  window.__tsumi = { get state() { return state; }, get count() { return count; }, get height() { return height; }, drop, update, draw, start, get items() { return items; }, get holding() { return holding; }, get mugi() { return mugi; }, crane: () => crane };
 })();
 </script>
 </body>
